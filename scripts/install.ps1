@@ -180,7 +180,8 @@ if (Test-Path $cfgPath) {
     Copy-Item $cfgPath $backup -Force
     Write-Warn2 "Eski config yedeklendi: $backup"
 }
-$cfg | ConvertTo-Json -Depth 6 | Set-Content -Path $cfgPath -Encoding UTF8
+# BOM'suz UTF-8: Python json.loads utf-8 ile okur, BOM baslangicta hata verir.
+[System.IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
 Write-Ok "config.json yazıldı: $cfgPath"
 Write-Host "  Token'ı görmek için:  (Get-Content `"$cfgPath`" | ConvertFrom-Json).token" -ForegroundColor DarkGray
 
