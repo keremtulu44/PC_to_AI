@@ -1,0 +1,15 @@
+# cloudflare/worker/wrangler.toml
+# Kurulum:  cd cloudflare/worker && npx wrangler deploy
+# Sırlar:    npx wrangler secret put BRIDGE_TOKEN
+#            npx wrangler secret put UPSTREAM      (örn. https://pc-agent.ornek-alan.com)
+name = "pc-agent-bridge"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+ALLOWED_PATHS = "/mcp,/call,/tools,/health,/healthz"
+MAX_BODY_MB = "100"
+
+# Özel alan adı kullanmak isterseniz (önerilir) workers_dev'ı kapatıp route ekleyin:
+# routes = [{ pattern = "agent.ornek-alan.com/*", custom_domain = true }]

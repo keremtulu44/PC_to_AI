@@ -1,0 +1,36 @@
+# --- Sirlar (ASLA commit etme) ---
+config.json
+config.local.json
+.env
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.token
+
+# --- Calisma cikti / loglar ---
+logs/
+sandbox/
+audit.jsonl
+audit.jsonl.*
+*.log
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Node / Wrangler ---
+node_modules/
+.wrangler/
+cloudflare/worker/.wrangler/
+
+# --- Paketler ---
+*.zip
+
+# --- Editör / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
