@@ -1,0 +1,107 @@
+# pc-agent-host CI + deploy taslagi (No 2 + No 1 mutabakati, olay 198)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Bagimliliklar (E2E kopru kapaliysa 7 test skip olur)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+      - name: Python testleri
+        run: python -m pytest tests/ -q
+
+  worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Worker birim testleri (19)
+        run: node cloudflare/worker/test/worker.test.mjs
+      # Dry-run token gerektirmez (No 1 yerelde dogruladi: exit 0); fork PR'lari da kirilmaz.
+      # wrangler surumu sabit: action'in kendi wrangler'ini seckmesine izin vermeyiz.
+      - name: Wrangler dry-run (yayin yok)
+        working-directory: cloudflare/worker
+        run: npx -y wrangler@4.86.0 deploy --dry-run
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+
+  # Windows runner'da yalnizca ps1 parse + BOM kontrolu.
+  # Tam E2E kosulmaz (CI makinesinde interaktif masaustu yok); W satirlari hedef PC'dedir.
+  # NOT: $err kullanma - PowerShell'de $err == $Error (otomatik degisken), $parseErrors kullan.
+  ps-parse:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ps1 parse + BOM kontrolu
+        shell: pwsh
+        run: |
+          $expected = @(
+            "scripts/doctor.ps1",
+            "scripts/install.ps1",
+            "scripts/run-server.ps1",
+            "scripts/selftest.ps1",
+            "scripts/uninstall.ps1",
+            "agent_host/ps_session.ps1"
+          )
+          $fail = $false
+          foreach ($rel in $expected) {
+            $path = Join-Path $PWD.Path $rel
+            if (-not (Test-Path $path)) { Write-Host "EKSIK $rel"; $fail = $true; continue }
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            if ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+              Write-Host "BOM YOK $rel"; $fail = $true
+            }
+            $tok = $null; $parseErrors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tok, [ref]$parseErrors)
+            if ($parseErrors -and $parseErrors.Count -gt 0) {
+              Write-Host "PARSE FAIL $rel : $($parseErrors[0].Message)"; $fail = $true
+            } else {
+              Write-Host "OK $rel"
+            }
+          }
+          if ($fail) { exit 1 }
+
+  # Deploy kapisi: yalniz main'e push veya manuel dispatch + tum kontroller gectikten sonra.
+  # Secrets: CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (repo Settings > Secrets).
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [python, worker, secret-scan]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-worker
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Worker deploy (wrangler surumu sabit)
+        working-directory: cloudflare/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx -y wrangler@4.86.0 deploy

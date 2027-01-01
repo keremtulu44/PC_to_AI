@@ -1,0 +1,6 @@
+# pc-agent-host çalışma zamanı bağımlılıkları (Windows)
+# Tümü saf Python; derleme gerektirmez.
+Pillow>=10.0.0        # ekran görüntüsü, piksel okuma, PNG kodlama
+
+# Opsiyonel (ctypes ile tüm işlevler çalışır; pywin32 bazı ortamlarda pencere izlemeyi kolaylaştırır)
+# pywin32>=306

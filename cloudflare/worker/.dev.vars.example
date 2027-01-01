@@ -1,0 +1,4 @@
+# Yerel geliştirme için wrangler dev sırları (.dev.vars — git'e eklemeyin)
+# Kopyalayın:  copy .dev.vars.example .dev.vars
+BRIDGE_TOKEN=e2e-veya-gercek-token-buraya
+UPSTREAM=http://127.0.0.1:8765

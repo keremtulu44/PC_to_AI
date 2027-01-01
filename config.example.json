@@ -1,0 +1,30 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "token": "BURAYA_64_KARAKTERLIK_RASTGELE_TOKEN",
+  "allow_unauthenticated": false,
+  "max_body_mb": 128,
+  "log_level": "INFO",
+  "log_file": "",
+  "files": {
+    "sandbox_dir": "",
+    "allow_outside_sandbox": false,
+    "max_download_mb": 512,
+    "max_read_mb": 32,
+    "download_timeout_s": 300,
+    "allow_url_hosts": null
+  },
+  "ps": {
+    "shell": null,
+    "startup_timeout_s": 20,
+    "default_timeout_s": 30,
+    "max_timeout_s": 600,
+    "cwd": null,
+    "no_profile": true,
+    "max_output_chars": 200000
+  },
+  "desktop": {
+    "enabled": true,
+    "fail_on_mock": true
+  }
+}
