@@ -76,7 +76,11 @@ def _from_mapping(cfg: HostConfig, data: dict) -> HostConfig:
     for key in ("host", "port", "token", "allow_unauthenticated", "max_body_mb",
                 "max_inline_image_bytes", "log_level", "log_file", "audit_log", "audit_max_mb"):
         if key in data and data[key] is not None:
-            setattr(cfg, key, type(getattr(cfg, key))(data[key]) if not isinstance(getattr(cfg, key), bool) else bool(data[key]))
+            current = getattr(cfg, key)
+            if current is None:
+                setattr(cfg, key, data[key])
+            else:
+                setattr(cfg, key, type(current)(data[key]) if not isinstance(current, bool) else bool(data[key]))
     if "ps" in data and isinstance(data["ps"], dict):
         for k, v in data["ps"].items():
             if hasattr(cfg.ps, k):
@@ -122,7 +126,7 @@ def load_config(config_path: str | None = None, explicit: dict | None = None) ->
     path = config_path or os.environ.get("AGENT_CONFIG")
     if path and Path(path).is_file():
         try:
-            cfg = _from_mapping(cfg, json.loads(Path(path).read_text(encoding="utf-8")))
+            cfg = _from_mapping(cfg, json.loads(Path(path).read_text(encoding="utf-8-sig")))
         except Exception as exc:  # pragma: no cover - config errors are surfaced at startup
             raise SystemExit(f"config.json okunamadı: {path}: {exc}")
     cfg = _env_overrides(cfg)
