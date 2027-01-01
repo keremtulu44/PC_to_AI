@@ -1,0 +1,11 @@
+# Repo kökü için Cloudflare Workers Builds uyumlu yapılandırma.
+# cloudflare/worker/wrangler.toml ile aynı ayarlar; main yolu köke göre göreli.
+# Deploy: npx -y wrangler@4.86.0 deploy --name pc-to-ai
+name = "pc-agent-bridge"
+main = "cloudflare/worker/src/worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+ALLOWED_PATHS = "/mcp,/call,/tools,/health,/healthz"
+MAX_BODY_MB = "100"
